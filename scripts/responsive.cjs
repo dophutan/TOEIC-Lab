@@ -1,0 +1,35 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const dist=path.resolve('dist'),files=['index.html','app.js','data.js','style.css'];
+const server=http.createServer((req,res)=>{let name=req.url.split('?')[0].split('/').pop()||'index.html';if(!files.includes(name)){res.writeHead(404);res.end();return}res.setHeader('Content-Type',({'html':'text/html; charset=utf-8','js':'application/javascript; charset=utf-8','css':'text/css; charset=utf-8'})[name.split('.').pop()]);res.end(fs.readFileSync(path.join(dist,name)))});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r)); const base='http://127.0.0.1:'+server.address().port+'/'; const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const sizes=[[320,568],[390,844],[430,932],[744,1133],[820,1180],[1180,820],[1440,900]];
+const routes=['dashboard','grammar','word','lesson/present','lesson/positions','vocab','analytics','settings'];
+const legacy={goal:800,daily:10,completed:['past'],attempts:[{date:'2026-12-20',total:3,correct:2}],mistakes:{q1:{answer:0,times:1}},bookmarks:['q1'],known:['invoice'],days:{},theme:'light',lastLesson:'present'};
+try{
+for(const [width,height] of sizes){
+const context=await browser.newContext({viewport:{width,height},isMobile:width<1024,hasTouch:width<1280,deviceScaleFactor:1});const page=await context.newPage();let errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(state=>{if(!localStorage.getItem('toeic-lab-v1'))localStorage.setItem('toeic-lab-v1',JSON.stringify(state))},legacy);
+for(const route of routes){
+ await page.goto(base+'#'+route);await page.waitForFunction(()=>document.querySelector('#view h1')?.textContent.length>0);await page.waitForTimeout(80);
+ const info=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,nav:getComputedStyle(document.querySelector('#bottom-nav')).display,links:[...document.querySelectorAll('#bottom-nav a')].map(x=>({h:x.getBoundingClientRect().height,w:x.getBoundingClientRect().width})),buttons:[...document.querySelectorAll('.btn,.filter,.icon-btn,.plain')].filter(x=>x.getBoundingClientRect().width&&x.getBoundingClientRect().height).filter(x=>x.getBoundingClientRect().height<43.8||x.getBoundingClientRect().width<43.8).map(x=>[x.textContent,x.getBoundingClientRect().width,x.getBoundingClientRect().height]),badLinks:[...document.querySelectorAll('#view [data-action],#view a,#nav a,#personal-nav a,#bottom-nav a')].map(x=>x.getAttribute('href')||x.getAttribute('data-action')).filter(x=>x&&/^(#|go:)(practice|mistakes|saved|quiz|result)$|^start:/.test(x))}));
+ assert(info.scroll<=width+1,JSON.stringify({width,height,route,info}));
+ assert.equal(info.nav,width<1024?'flex':'none'); assert.equal(info.badLinks.length,0);
+ assert.equal(info.buttons.length,0,JSON.stringify({route,width,buttons:info.buttons}));
+ if(width<1024) assert(info.links.every(x=>x.w>=44&&x.h>=44));
+ if(process.env.TOEIC_SCREENSHOTS&&width===390&&['dashboard','word','vocab','lesson/present'].includes(route))await page.screenshot({path:'/tmp/toeic-'+route.replace('/','-')+'-'+width+'.png',fullPage:true});
+ if(process.env.TOEIC_SCREENSHOTS&&width===820&&['dashboard','vocab'].includes(route))await page.screenshot({path:'/tmp/toeic-'+route+'-'+width+'.png',fullPage:true});
+}
+await page.goto(base+'#grammar');await page.locator('#catalog-search').fill('bi dong');assert(await page.locator('.lesson-card').filter({hasText:'Câu bị động'}).count()===1);await page.locator('#catalog-search').fill('');await page.locator('[data-action="filter:Nâng cao"]').click();assert((await page.locator('.lesson-card').count())>0);await page.locator('.lesson-card').first().click();await page.locator('.study-section summary').first().click();assert.equal(await page.locator('.study-section').first().getAttribute('open'),null);
+await page.locator('[data-action^="toggleLesson:"]').click();await page.waitForSelector('[data-action^="toggleLesson:"][aria-pressed="true"]');let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')));assert(saved.completed.length>=2);assert.deepEqual(saved.attempts,legacy.attempts);assert.deepEqual(saved.mistakes,legacy.mistakes);assert.deepEqual(saved.bookmarks,legacy.bookmarks);
+await page.goto(base+'#word');await page.locator('.map-card summary').first().click();assert.equal(await page.locator('.map-card').first().getAttribute('open'),'');
+await page.goto(base+'#vocab');let first=await page.locator('.flashcard h2').textContent();await page.locator('.flashcard').click();await page.waitForSelector('.flash-meaning');await page.locator('[data-action="flashNext"]').click();assert.notEqual(await page.locator('.flashcard h2').textContent(),first);await page.locator('[data-action="flashPrev"]').click();assert.equal(await page.locator('.flashcard h2').textContent(),first);
+await page.locator('.flashcard').scrollIntoViewIfNeeded();const b=await page.locator('.flashcard').boundingBox();if(width<1024){const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width*.78,y:b.y+b.height*.5}]});for(let i=1;i<=5;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:b.x+b.width*(.78-.56*i/5),y:b.y+b.height*.5}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach()}else{await page.mouse.move(b.x+b.width*.78,b.y+b.height*.5);await page.mouse.down();await page.mouse.move(b.x+b.width*.22,b.y+b.height*.5,{steps:5});await page.mouse.up();}await page.waitForFunction(word=>document.querySelector('.flashcard h2').textContent!==word,first);
+await page.locator('[data-action^="flashKnown:"]').click();saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')));assert(saved.known.length>=2);
+await page.locator('#vocab-type').selectOption('adj.');assert.equal(await page.locator('.flash-top .word-tag').textContent(),'adj.');
+await page.locator('header [data-action="theme"]').click();assert(await page.locator('body').evaluate(x=>x.classList.contains('dark')));await page.reload();assert(await page.locator('body').evaluate(x=>x.classList.contains('dark')));
+for(const hidden of ['practice','quiz','result','mistakes','saved']){await page.goto(base+'#'+hidden);await page.waitForURL('**/#dashboard');}
+await page.goto(base+'#settings');await page.locator('#learn-daily').fill('2');await page.locator('#vocab-daily').fill('6');await page.locator('[data-action="saveSettings"]').click();saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')));assert.equal(saved.learnDaily,2);assert.equal(saved.vocabDaily,6);assert.equal(saved.daily,10);assert.deepEqual(errors,[]);
+console.log('PASS',width+'×'+height,'8 screens, touch targets, Part 5 hidden, search/filter, lesson completion, word map, flashcard flip/swipe/known, dark mode, settings preserved');await context.close();
+}
+}finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});
