@@ -1,8 +1,7 @@
 name: Deploy TOEIC Lab to GitHub Pages
-
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -17,24 +16,37 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - name: Validate static app
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Validate static assets and data
         run: |
-          node --check dist/app.js
-          node --check dist/data.js
+          for file in dist/*.js scripts/*.cjs; do node --check "$file"; done
           node scripts/validate.cjs
-      - name: Install browser test dependencies
+          node scripts/unit.cjs
+      - name: Install pinned browser test runner
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
-      - name: Test responsive learning experience
+          npx playwright install --with-deps chromium webkit
+      - name: Test mobile, tablet and desktop in Chromium and WebKit
+        env:
+          TOEIC_SCREENSHOTS: /tmp/toeic-ui-check
         run: node scripts/responsive.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-screenshots
+          path: /tmp/toeic-ui-check
+          if-no-files-found: ignore
+          retention-days: 7
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: validate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       pages: write
@@ -44,12 +56,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
-      - name: Publish
-        uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v4
         id: deployment
