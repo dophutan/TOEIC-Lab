@@ -72,3 +72,32 @@ h1:focus{outline:none}
  .focus-card .flashcard{min-height:160px}
  .history-row{grid-template-columns:1.3fr .8fr 1.1fr .8fr}
 }
+
+/* Iconsax: compact vectors, theme-aware and outside the accessible name. */
+.isax{display:inline-block;flex:0 0 auto;width:1.35em;height:1.35em;vertical-align:middle;color:inherit;pointer-events:none}
+.nav-icon{display:grid;place-items:center;min-width:25px}
+.nav-icon .isax{width:22px;height:22px}
+.nav-item.active .isax{stroke-width:2}
+.icon-btn .isax{width:23px;height:23px}
+.search-box>.isax,.local-search>.isax{width:20px;height:20px;color:var(--muted)}
+.course-image .isax{width:30px;height:30px}
+.course-arrow .isax{width:21px;height:21px}
+.stat-icon .isax{width:19px;height:19px}
+.card-open{display:inline-flex;align-items:center;gap:4px}
+.card-open .isax{width:16px;height:16px}
+.empty-symbol .isax{width:34px;height:34px}
+.pill .isax{width:15px;height:15px;margin-right:4px}
+.lesson-links a .isax{width:15px;height:15px;margin-right:5px}
+.day b .isax{width:17px;height:17px}
+.btn .isax,.plain .isax{width:18px;height:18px}
+.plain{gap:6px}
+.map-card summary::after,.study-section summary::after,.lesson-toc summary::after,.vocab-filter-panel summary::after,.map-card[open] summary::after,.study-section[open] summary::after,.lesson-toc[open] summary::after,.vocab-filter-panel[open] summary::after{content:none}
+summary>.isax{width:20px;height:20px;margin-left:auto;color:var(--muted);transition:transform .15s ease}
+details[open]>summary>.isax{transform:rotate(180deg)}
+@media (max-width:639px){
+ .course-image .isax{width:25px;height:25px}
+ .stat-icon .isax{width:17px;height:17px}
+ .flash-controls .isax,.focus-head .isax,.session-banner .isax{width:14px;height:14px}
+ .flash-controls .btn{gap:3px;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){summary>.isax{transition:none}}
