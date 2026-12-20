@@ -205,3 +205,19 @@ summary::-webkit-details-marker{display:none}
  .part5-enabled .mobile-brand{margin-left:50px;font-size:17px}
  .part5-enabled .mobile-brand .brand-logo{display:none}
 }
+
+/* Expanded vocabulary library */
+.vocab-search-label{display:grid;gap:7px;margin-bottom:14px;font-size:14px;font-weight:700}
+.vocab-search-label input{width:100%;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px 12px;font-size:16px}
+.vocab-search-label input:focus{outline:2px solid var(--green);outline-offset:2px}
+.vocab-filter-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.vocab-filter-grid .vocab-type-label{display:grid;gap:6px;min-width:0;margin-bottom:12px}
+.vocab-filter-grid select{width:100%;max-width:100%;font-size:14px;min-width:0}
+.flash-ipa{font-size:17px;font-weight:500;color:var(--muted);overflow-wrap:anywhere}
+.word-tag.neutral{background:var(--bg);color:var(--muted)}
+.flash-family{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.flash-family .filterbar{margin:8px 0 0}
+.flash-family .filter{min-width:44px}
+.flashcard h2{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:639px){.vocab-filter-grid{grid-template-columns:1fr;gap:0}.vocab-filter-grid .vocab-type-label{grid-template-columns:70px minmax(0,1fr);align-items:center;gap:8px;margin:0 0 9px}.vocab-filter-grid select{font-size:16px}.flash-ipa{font-size:15px}.flashcard .flash-meaning{overflow-wrap:anywhere}}
+
