@@ -17,6 +17,11 @@ const legacy={goal:800,daily:10,completed:['past'],attempts:[{date:'2026-12-20',
     const info=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,nav:getComputedStyle(document.querySelector('#bottom-nav')).display,links:[...document.querySelectorAll('#bottom-nav a')].map(x=>({h:x.getBoundingClientRect().height,w:x.getBoundingClientRect().width})),buttons:[...document.querySelectorAll('.btn,.filter,.icon-btn,.plain,summary')].filter(x=>x.getBoundingClientRect().width&&x.getBoundingClientRect().height).filter(x=>x.getBoundingClientRect().height<43.8||x.getBoundingClientRect().width<43.8).map(x=>[x.textContent,x.getBoundingClientRect().width,x.getBoundingClientRect().height]),bad:[...document.querySelectorAll('#view [data-action],#view a,#nav a,#personal-nav a,#bottom-nav a')].map(x=>x.getAttribute('href')||x.dataset.action).filter(x=>x&&/^(#|go:)(practice|mistakes|saved|quiz|result)$|^start:/.test(x))}));
     assert(info.scroll<=width+1,JSON.stringify({engine,width,height,route,info}));
     assert.equal(info.nav,mobile&&!focus?'flex':'none');assert.equal(info.bad.length,0);
+    const icons=await page.locator(mobile?'#bottom-nav a .isax':'#nav a .isax, #personal-nav a .isax').count();
+    assert.equal(icons,mobile?4:6);
+    assert.equal(await page.locator('.isax:not([aria-hidden="true"])').count(),0);
+    assert.equal(await page.locator('.isax:not(:has(path))').count(),0);
+    assert.equal(await page.locator('.isax').evaluateAll(icons=>icons.filter(icon=>{const b=icon.getBoundingClientRect();return b.width>0&&(b.width<12||b.height<12)}).length),0);
     assert.equal(info.buttons.length,0,JSON.stringify({engine,width,route,buttons:info.buttons}));
     if(mobile&&!focus)assert(info.links.every(x=>x.w>=44&&x.h>=44));
    }
@@ -41,7 +46,7 @@ async function checkLessons(page,go,state){
     await page.locator('[data-action="go:grammar"]').click();await page.waitForURL('**/#grammar');
     assert.equal(await page.locator('[data-action="filterLevel:Nâng cao"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-action="filterProgress:todo"]').getAttribute('aria-pressed'),'true');
     await go('lesson/future','Thì tương lai');const old=(await state()).completed;
-    await page.getByRole('button',{name:'Bài tiếp theo ›',exact:true}).click();await page.waitForURL('**/#lesson/question');assert.deepEqual((await state()).completed,old);
+    await page.getByRole('button',{name:'Bài tiếp theo',exact:true}).click();await page.waitForURL('**/#lesson/question');assert.deepEqual((await state()).completed,old);
     await go('word','Từ loại');await page.locator('.map-card summary').first().click();assert.equal(await page.locator('.map-card').first().getAttribute('open'),'');
 }
 async function checkVocabulary(page,go,state,engine,mobile,context,height){
@@ -79,7 +84,7 @@ async function checkSession(page,state,layout,engine,width){
 async function checkSettings(page,go,state,layout){
     await go('settings','Cài đặt');
     await page.locator('#learn-daily').fill('2');await page.locator('header [data-action="theme"]').click();assert.equal(await page.locator('#learn-daily').inputValue(),'2');assert(await page.locator('body').evaluate(x=>x.classList.contains('dark')));
-    await page.locator('#vocab-daily').fill('6');await page.locator('[data-action="saveSettings"]').click();assert.equal((await state()).learnDaily,2);assert.equal((await state()).vocabDaily,6);await page.reload();assert(await page.locator('body').evaluate(x=>x.classList.contains('dark')));await layout('settings-dark');
+    await page.locator('#vocab-daily').fill('6');await page.locator('[data-action="saveSettings"]').click();assert.equal((await state()).learnDaily,2);assert.equal((await state()).vocabDaily,6);await page.reload();assert(await page.locator('body').evaluate(x=>x.classList.contains('dark')));assert(await page.locator('header [data-action="theme"] [data-isax="sun"]').count()===1);await layout('settings-dark');
     const before=await state();const file=(obj,name)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
     await page.locator('#import-file').setInputFiles(file({...legacy,goal:9999},'invalid.json'));await page.waitForSelector('#toast.visible');assert.deepEqual(await state(),before);assert.equal(await page.locator('[data-action="importMerge"]').count(),0);
     await page.locator('#import-file').setInputFiles(file({...legacy,known:['invoice','invoice','repair/fix','unknown']},'valid.json'));await page.waitForSelector('[data-action="importMerge"]');await page.locator('[data-action="importMerge"]').click();assert((await state()).known.includes('repair'));assert(!(await state()).known.includes('unknown'));assert(await page.evaluate(()=>!!localStorage.getItem('toeic-lab-v1-backup')));
