@@ -1,0 +1,74 @@
+/* Release 4 — shared accessible colors, compact filters, guided learning. */
+:root{--muted:#53665f;--amber:#805414;--focus-width:660px}
+body.dark{--muted:#abc1b7;--amber:#ffcf82}
+.nav-icon{white-space:nowrap;overflow-wrap:normal;min-width:25px;font-size:16px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+h1:focus{outline:none}
+.session-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;background:var(--green-light);border-color:transparent}
+.session-banner h2{font-size:19px;margin:0 0 4px}
+.session-banner .btn{flex:none;white-space:nowrap}
+.dashboard-session{margin:16px 0}
+.catalog-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.catalog-filters label{font-size:13px;color:var(--muted);font-weight:650;display:block;margin-bottom:6px}
+.vocab-filter-panel{margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.vocab-filter-panel summary{cursor:pointer;min-height:44px;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:space-between;list-style:none;gap:8px}
+.vocab-filter-panel summary::after{content:'+';font-size:22px;color:var(--green)}
+.vocab-filter-panel[open] summary::after{content:'−'}
+.vocab-filter-panel summary small{font-weight:500;color:var(--muted);margin-left:8px}
+.vocab-filter-panel[open] summary{margin-bottom:8px}
+.active-filters{margin-bottom:8px;overflow-wrap:anywhere}
+.flash-word{font-size:clamp(29px,5vw,44px);font-weight:750;line-height:1.2;letter-spacing:-.7px;overflow-wrap:anywhere;display:block;max-width:100%}
+.flashcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.flash-meaning{display:block;line-height:1.35}
+.flash-example{display:block;font-size:17px;line-height:1.55}
+.flash-family .filterbar{flex-wrap:wrap}
+.flash-family .filter{max-width:100%;overflow-wrap:anywhere}
+.focus-mode #sidebar,.focus-mode #bottom-nav,.focus-mode #scrim,.focus-mode .topbar,.focus-mode footer{display:none!important}
+.focus-mode #main{margin-left:0;padding-bottom:0;min-height:100dvh}
+.focus-mode .view{max-width:var(--focus-width);padding:24px 20px 24px;min-height:100dvh}
+.focus-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 16px}
+.focus-head h1{font-size:clamp(22px,4vw,29px);margin:0;line-height:1.2}
+.focus-head .btn{padding:8px 12px;white-space:nowrap}
+.focus-study .progress{margin:8px 0 14px}
+.focus-card{padding:18px}
+.focus-card .flashcard{min-height:clamp(180px,35dvh,340px);margin:10px 0}
+.focus-card .flash-top{margin:0}
+.focus-card .flash-utilities{margin-bottom:10px}
+.grade-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.grade-grid .btn{min-height:48px;white-space:normal;padding:8px}
+.session-finished{display:grid;gap:12px;text-align:center}
+.learning-bars .bar-pair span{min-height:0;width:30%;max-width:20px}
+.learning-bars .bar-pair span.review-bar{background:#bf812f}
+.chart-number{display:block;color:var(--muted);font-size:10px;line-height:1.2;white-space:nowrap}
+.activity-legend span:nth-child(3) i{background:#bf812f}
+.history-row{grid-template-columns:1.2fr 1fr 1fr 1fr;gap:8px}
+.data-actions{display:grid;gap:8px;margin:14px 0}
+.import-review{background:var(--green-light);border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:8px}
+.search-group-label{padding:8px 12px;font-size:12px;color:var(--muted);font-weight:700}
+#search-results button.search-option{width:100%;text-align:left;padding:10px 12px;min-height:44px;white-space:normal}
+.search-option span{display:block;margin-top:3px}
+@media(max-width:639px){
+ .catalog-filters{grid-template-columns:1fr;gap:8px}
+ .session-banner{gap:10px;padding:12px 14px;align-items:flex-start}
+ .session-banner h2{font-size:16px}
+ .session-banner .btn{padding:8px 10px;font-size:13px;white-space:normal;max-width:42%}
+ .vocab-filter-panel summary small{margin-left:5px;font-size:12px}
+ .flash-word{font-size:clamp(25px,8vw,35px)}
+ .flash-example{font-size:15px}
+ .focus-mode .view{padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));min-height:100dvh}
+ .focus-head{margin-bottom:10px}
+ .focus-card{padding:12px}
+ .focus-card .flashcard{min-height:clamp(160px,32dvh,300px);padding:12px;gap:7px}
+ .focus-card .flash-meaning{font-size:19px}
+ .focus-card .flash-utilities{gap:8px}
+ .grade-grid{gap:6px}
+ .grade-grid .btn{font-size:13px;padding:8px 4px}
+ .history-row{font-size:12px}
+}
+@media(min-width:640px) and (max-width:760px){.vocab-layout{grid-template-columns:1fr}}
+@media(max-width:360px){
+ .focus-head h1{font-size:19px}
+ .focus-head .btn{font-size:12px;padding:7px 9px}
+ .focus-card .flashcard{min-height:160px}
+ .history-row{grid-template-columns:1.3fr .8fr 1.1fr .8fr}
+}
