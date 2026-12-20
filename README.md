@@ -1,88 +1,55 @@
-# TOEIC Lab — GitHub Pages Edition
+# TOEIC Lab
 
-Web app tự học TOEIC với 25 bài học, 39 câu luyện Part 5 tự biên soạn và 18 flashcard từ vựng. Không cần cài thư viện, database hay API key.
+Web app tự học TOEIC, ưu tiên điện thoại và tablet. Bản 4 gồm 25 bài (18 ngữ pháp, 7 từ loại), 1.804 mục từ vựng đã chuẩn hóa và phiên học theo ngày. Không cần backend, API key hay tài khoản. **Part 5 đang ẩn**; dữ liệu 39 câu hỏi tự biên soạn và tiến độ luyện cũ vẫn được giữ để có thể bật lại sau.
 
-## Chạy trên máy tính (VS Code)
+## Học tập
 
-Giải nén, mở chính thư mục TOEIC-Lab trong VS Code. Mở `dist/index.html` trực tiếp hoặc sử dụng Live Server. Nếu đã cài Python, có thể chạy:
+- Tìm bài và từ vựng tiếng Anh/Việt (không dấu), lọc cấp độ + tiến độ, đánh dấu hoàn thành riêng với điều hướng bài.
+- Thư viện từ vựng theo nhóm, loại từ, tiến độ. Flashcard, lật/vuốt, phát âm Anh-Mỹ/Anh-Anh tùy thiết bị.
+- Phiên học gồm số từ mới còn lại theo mục tiêu và tối đa 20 từ đến hạn ôn; đánh giá Chưa nhớ / Đã nhớ / Rất dễ, lưu thời điểm ôn lại. Có thể thoát và tiếp tục phiên trong cùng ngày.
+- 17 mục ghép được tách hoặc hợp nhất thành mục độc lập; ID cũ được ánh xạ về mục chính khi nhập/lưu tiến độ. Không tự đánh dấu mục đồng nghĩa còn lại đã nhớ. 1.124 mục có ví dụ, 495 mục có IPA; các trường thiếu được hiển thị trung thực.
+- Chỉ tiêu "từ mới/bài mới" chỉ ghi lần học đầu tiên; bỏ đánh dấu và đánh dấu lại không tăng chỉ tiêu. Ôn bài đã hoàn thành và ôn từ được thống kê riêng.
+
+## Chạy cục bộ
 
 ```bash
 python3 -m http.server 8000 --directory dist
 ```
 
-Mở http://localhost:8000.
-
-## Đưa lên GitHub Pages
-
-1. Tạo một repository mới, ví dụ `TOEIC-Lab` trên GitHub. Để dùng trang public, hãy chọn Public nếu bạn đồng ý công khai mã nguồn. Không thêm README lần đầu để tránh xung đột Git.
-2. Tại terminal trong thư mục TOEIC-Lab chạy:
+Mở http://localhost:8000. Dùng Node 22+ để chạy kiểm thử:
 
 ```bash
-git init
-git add .
-git commit -m "Initial TOEIC Lab"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/TOEIC-Lab.git
-git push -u origin main
-```
-
-Thay YOUR_USERNAME bằng tài khoản GitHub của bạn. Nếu VS Code yêu cầu đăng nhập GitHub, hãy thực hiện đăng nhập theo hướng dẫn của GitHub.
-
-3. Trên repository GitHub, vào **Settings → Pages**.
-4. Tại **Build and deployment → Source**, chọn **GitHub Actions**.
-5. Vào tab **Actions**, chọn workflow **Deploy TOEIC Lab to GitHub Pages**, rồi chọn **Run workflow** nếu cần chạy lại sau khi vừa bật Pages.
-6. Kiểm tra job validate và deploy đều thành công. Mở URL được GitHub hiển thị ở Settings → Pages hoặc link trong deployment workflow. Với tên repo ở ví dụ, URL mặc định có dạng `https://YOUR_USERNAME.github.io/TOEIC-Lab/`.
-
-Mỗi lần chỉnh sửa xong:
-
-```bash
-git add .
-git commit -m "Update TOEIC Lab"
-git push
-```
-
-Workflow kiểm tra cấu trúc bài học, đáp án và tài sản static rồi tự triển khai thư mục dist.
-
-Tài liệu chính thức: https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
-
-## Cấu trúc dự án
-
-```text
-TOEIC-Lab/
-├── .github/workflows/deploy.yml
-├── .gitignore
-├── dist/
-│   ├── .nojekyll
-│   ├── index.html
-│   ├── style.css
-│   ├── data.js
-│   └── app.js
-├── scripts/validate.cjs
-└── README.md
-```
-
-- data.js: nội dung học tập, câu hỏi và flashcard.
-- app.js: điều hướng, luyện tập, chấm điểm, sổ tay lỗi sai, thống kê, tùy chọn.
-- style.css: thiết kế desktop/mobile và chế độ tối.
-- deploy.yml: workflow kiểm tra và triển khai Pages.
-- validate.cjs: kiểm tra tự động không cần npm.
-
-Kiểm tra cục bộ (đã cài Node.js):
-
-```bash
-node --check dist/app.js
-node --check dist/data.js
 node scripts/validate.cjs
+node scripts/unit.cjs
+npm install --no-save --no-package-lock playwright@1.56.1
+npx playwright install --with-deps chromium webkit
+node scripts/responsive.cjs
 ```
 
-Nếu thêm câu hỏi hoặc bài học, cập nhật số lượng dự kiến trong scripts/validate.cjs hoặc thay đổi phép kiểm tra cho phù hợp. Mọi đường dẫn trang đều dùng hash route và tài sản relative để hỗ trợ URL dưới tên repository.
+Biến `TOEIC_ENGINE=chromium` hoặc `webkit` chạy một engine; `TOEIC_SCREENSHOTS=/tmp/toeic-ui-check` lưu ảnh kiểm thử (dữ liệu giả lập). Không phải kiểm thử thiết bị vật lý.
 
-## Quyền riêng tư và tài liệu học
+## Cấu trúc
 
-GitHub Pages công khai có thể được truy cập bởi người khác. Vì vậy, phiên bản này không chứa 25 file PDF gốc, ảnh mind map gốc, thông tin cá nhân hay tiến độ học. Nội dung bài học tóm tắt và câu hỏi tự biên soạn vẫn được giữ nguyên; phần mind map được thay thế bằng sơ đồ HTML về vị trí từ loại.
+- `dist/index.html`: app shell và asset version.
+- `dist/core.js`: mô hình dữ liệu, migration, lưu trữ, ID, lịch ôn, merge.
+- `dist/data.js`: ngân hàng bài học / từ vựng / câu luyện tự biên soạn.
+- `dist/lessons.js`: ngữ pháp và từ loại.
+- `dist/vocab.js`: thư viện, tìm kiếm, phiên học, phát âm.
+- `dist/part5.js`: module luyện tập đang tắt; flag `part5:false` trong app.js.
+- `dist/app.js`: điều hướng, dashboard, thống kê, cài đặt.
+- `dist/style.css`, `dist/study.css`: UI và chế độ học tập trung.
+- `scripts/validate.cjs`, `scripts/unit.cjs`, `scripts/responsive.cjs`: kiểm tra dữ liệu, nghiệp vụ, Chromium/WebKit.
 
-File ZIP TOEIC Lab bản gốc của bạn vẫn giữ tài liệu riêng. Chỉ đăng tài liệu gốc lên repository nếu bạn có quyền chia sẻ công khai. .gitignore giúp tránh commit file PDF, DOCX, tài liệu riêng và file tiến độ; kiểm tra thủ công trước mỗi lần công khai mã nguồn.
+## Tiến độ và riêng tư
 
-Tiến độ được lưu trong trình duyệt bằng localStorage, không đồng bộ giữa các thiết bị và không phải dữ liệu tài khoản. Có thể xuất/nhập dữ liệu ở Cài đặt. Tiến độ từ app local không tự động chuyển sang GitHub Pages, hãy xuất rồi nhập file JSON.
+LocalStorage key `toeic-lab-v1` giữ nguyên để đọc tiến độ từ phiên bản trước; payload có schemaVersion 2. Khi nâng cấp dữ liệu cũ hoặc trước khi nhập/xóa, app lưu bản sao tại `toeic-lab-v1-backup`. Nhập JSON có xem trước, hợp nhất hoặc thay thế; nếu không thể ghi/bảo toàn bản sao thì thay đổi không được áp dụng. Hợp nhất lịch sử cũ lấy giá trị cao hơn khi không có ID chi tiết để tránh đếm trùng. Lịch sử cũ đã tính sai không thể tái dựng chính xác nếu không có thông tin từng mục.
 
-Câu luyện là nội dung tự biên soạn, không phải đề ETS chính thức. Điểm mục tiêu và tỷ lệ đúng bài luyện không phải điểm TOEIC quy đổi chuẩn.
+Tiến độ không đồng bộ tự động giữa thiết bị. Xuất JSON để chuyển máy; tải bản sao trong Cài đặt. Giữ file xuất riêng tư, không commit tài liệu PDF, DOCX, file tiến độ hoặc tài khoản. Bộ từ vựng và bài học tóm tắt được xuất bản công khai, không kèm tài liệu gốc. Giọng nói phụ thuộc trình duyệt, IPA theo tài liệu. Mục tiêu TOEIC chỉ là mục tiêu tự đặt, không phải điểm quy đổi chính thức.
+
+## Triển khai
+
+Website: https://dophutan.github.io/TOEIC-Lab/
+
+GitHub Actions kiểm tra asset, dữ liệu, unit test, responsive và thao tác học trên Chromium/WebKit. Nhánh `release/**` chạy validate mà không deploy; PR vào `main` cũng chạy validate. Chỉ push lên main sau khi kiểm thử thành công mới triển khai thư mục `dist` lên GitHub Pages. Khi cập nhật asset, đổi phiên bản trong index.html để tránh cache cũ.
+
+Part 5 bị chặn ở menu và hash route, không phải cơ chế bảo mật: dữ liệu câu hỏi công khai vẫn nằm trong data.js. Chỉ bật lại sau khi thực hiện kiểm thử riêng.
