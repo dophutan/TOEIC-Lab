@@ -26,7 +26,7 @@ for (const question of QUESTIONS) {
 }
 const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 for (const asset of ['style.css','data.js','app.js']) {
-  assert(html.includes('"'+asset+'"'));
+  assert(html.includes('"'+asset+'"') || html.includes('"'+asset+'?v='), 'Missing static asset '+asset);
   assert(fs.existsSync(path.join(dist, asset)));
 }
 const files = fs.readdirSync(dist);
