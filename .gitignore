@@ -1,0 +1,12 @@
+# Private files: keep personal study PDFs and progress exports outside Git.
+*.pdf
+*.docx
+*.zip
+*.env
+.env*
+**/materials/
+**/private/
+toeic-lab-progress.json
+.DS_Store
+node_modules/
+.openai/
