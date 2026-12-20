@@ -19,7 +19,7 @@ for(const v of V){
 for(const l of L){assert(Q.some(q=>q.topic===l.id));assert(!l.pdf&&!l.source);assert(l.rules.length&&l.example&&l.vi)}
 for(const q of Q){assert(ids.has(q.topic));assert.equal(q.options.length,4);assert.equal(q.explain.length,4);assert(Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4);assert(q.translation)}
 const html=fs.readFileSync(path.join(dist,'index.html'),'utf8');
-const assets=['style.css','study.css','data.js','core.js','lessons.js','part5.js','vocab.js','app.js'];
+const assets=['favicon.png','icon-192.png','apple-touch-icon.png','style.css','study.css','data.js','core.js','lessons.js','part5.js','vocab.js','app.js'];
 for(const f of assets){assert(html.includes('"'+f+'?v=')||html.includes('"'+f+'"'));assert(fs.existsSync(path.join(dist,f)))}
 assert.deepEqual(fs.readdirSync(dist).sort(),['.nojekyll','index.html',...assets].sort());
 assert(fs.readFileSync(path.join(dist,'app.js'),'utf8').includes('part5:false'));

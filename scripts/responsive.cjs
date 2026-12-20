@@ -1,7 +1,7 @@
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const dist=path.resolve(__dirname,'../dist'),assets=new Set(fs.readdirSync(dist)),out=process.env.TOEIC_SCREENSHOTS;
-const server=http.createServer((req,res)=>{const name=req.url.split('?')[0].split('/').pop()||'index.html';if(!assets.has(name)){res.writeHead(404);return res.end()}res.setHeader('Content-Type',({'html':'text/html; charset=utf-8','js':'application/javascript; charset=utf-8','css':'text/css; charset=utf-8'})[name.split('.').pop()]||'text/plain');res.end(fs.readFileSync(path.join(dist,name)))});
+const server=http.createServer((req,res)=>{const name=req.url.split('?')[0].split('/').pop()||'index.html';if(!assets.has(name)){res.writeHead(404);return res.end()}res.setHeader('Content-Type',({'html':'text/html; charset=utf-8','js':'application/javascript; charset=utf-8','css':'text/css; charset=utf-8','png':'image/png'})[name.split('.').pop()]||'text/plain');res.end(fs.readFileSync(path.join(dist,name)))});
 global.window={};require('../dist/data.js');const {LESSONS,VOCAB}=window;
 const routes=[['dashboard','Học TOEIC mỗi ngày'],['grammar','Ngữ pháp'],['word','Từ loại'],['lesson/present','Hiện tại đơn & hiện tại tiếp diễn'],['lesson/positions','Các vị trí từ loại'],['vocab','Từ vựng'],['analytics','Thống kê học tập'],['settings','Cài đặt']];
 const engines=[['chromium',chromium,[[320,568],[390,844],[430,932],[640,960],[744,1133],[820,1180],[1180,820],[1440,900]]],['webkit',webkit,[[390,844],[820,1180],[1180,820]]]];
