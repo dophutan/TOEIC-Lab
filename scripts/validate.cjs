@@ -21,6 +21,6 @@ for(const q of Q){assert(ids.has(q.topic));assert.equal(q.options.length,4);asse
 const html=fs.readFileSync(path.join(dist,'index.html'),'utf8');
 const assets=['favicon.png','icon-192.png','apple-touch-icon.png','style.css','study.css','data.js','core.js','lessons.js','part5.js','vocab.js','app.js'];
 for(const f of assets){assert(html.includes('"'+f+'?v=')||html.includes('"'+f+'"'));assert(fs.existsSync(path.join(dist,f)))}
-assert.deepEqual(fs.readdirSync(dist).sort(),['.nojekyll','index.html',...assets].sort());
+assert.deepEqual(fs.readdirSync(dist).sort((a,b)=>a.localeCompare(b,'en')),['.nojekyll','index.html',...assets].sort((a,b)=>a.localeCompare(b,'en')));
 assert(fs.readFileSync(path.join(dist,'app.js'),'utf8').includes('part5:false'));
 console.log('PASS data integrity:',L.length,'lessons,',Q.length,'hidden questions,',V.length,'vocabulary entries; aliases',aliases.size,'examples',V.filter(v=>v[3]).length,'IPA',V.filter(v=>v[4].ipa).length);
