@@ -151,13 +151,13 @@ document.addEventListener('change',async e=>{
  if(t.id==='vocab-group')saveResume({group:t.value,word:null});
  if(t.id==='voice'){if(!update(s=>s.voice=t.value,'Đã lưu giọng đọc.'))t.value=state.voice}
  if(t.id==='rate'){if(!update(s=>s.rate=Number(t.value),'Đã lưu tốc độ.'))t.value=state.rate}
- if(t.id==='import-file'&&t.files[0]){try{if(t.files[0].size>5*1024*1024)throw Error('File vượt quá 5 MB.');const raw=JSON.parse(await t.files[0].text());pendingImport=progressModel.normalize(raw,true);$('#import-preview').innerHTML=importPreview()}catch(err){pendingImport=null;$('#import-preview').innerHTML='';toast('File tiến độ không hợp lệ. '+(err.message||''));}finally{t.value=''}}
+ if(t.id==='import-file'&&t.files[0]){try{if(t.files[0].size>5*1024*1024)throw new Error('File vượt quá 5 MB.');const raw=JSON.parse(await t.files[0].text());pendingImport=progressModel.normalize(raw,true);$('#import-preview').innerHTML=importPreview()}catch(err){pendingImport=null;$('#import-preview').innerHTML='';toast('File tiến độ không hợp lệ. '+(err.message||''));}finally{t.value=''}}
 });
-function closeSearch(){const r=$('#search-results');r.hidden=true;$('#global-search').setAttribute('aria-expanded','false')}
+function closeSearch(){const r=$('#search-results');r.hidden=true}
 $('#global-search').addEventListener('input',e=>{
  const query=norm(e.target.value.trim()),r=$('#search-results');if(!query){closeSearch();return}
  const lessons=L.filter(l=>norm(l.title+' '+l.en+' '+l.summary).includes(query)).slice(0,5),words=searchWords(e.target.value).slice(0,5);
- r.hidden=false;e.target.setAttribute('aria-expanded','true');
+ r.hidden=false;
  r.innerHTML=(lessons.length?'<div class="search-group-label">Bài học</div>'+lessons.map(x=>act('lesson:'+x.id,esc(x.title)+'<span class="small muted">'+cats[x.cat]+'</span>','search-option')).join(''):'')+(words.length?'<div class="search-group-label">Từ vựng</div>'+words.map(x=>act('vocabJump:'+x[0],esc(x[0])+'<span class="small muted">'+esc(x[2])+'</span>','search-option')).join(''):'')+(!lessons.length&&!words.length?'<div class="muted small" style="padding:12px">Không tìm thấy kết quả.</div>':'');
 });
 document.addEventListener('keydown',e=>{
