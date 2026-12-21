@@ -16,7 +16,12 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # The matching official image contains both browser engines and OS dependencies.
+    # Avoid upgrading hundreds of system packages on every deploy.
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --shm-size=1g
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -27,10 +32,8 @@ jobs:
           for file in dist/*.js scripts/*.cjs; do node --check "$file"; done
           node scripts/validate.cjs
           node scripts/unit.cjs
-      - name: Install pinned browser test runner
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          node node_modules/playwright/cli.js install --with-deps chromium webkit
+      - name: Install matching Playwright library (browsers preinstalled)
+        run: npm install --ignore-scripts --no-save --no-package-lock playwright@1.56.1
       - name: Test mobile, tablet and desktop in Chromium and WebKit
         env:
           TOEIC_SCREENSHOTS: /tmp/toeic-ui-check
