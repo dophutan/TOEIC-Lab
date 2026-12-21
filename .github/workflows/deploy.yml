@@ -3,6 +3,11 @@ on:
   push:
     branches: [main, 'release/**']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Deploy to GitHub Pages after all checks pass (main only)'
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
 
@@ -21,33 +26,26 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
       options: --shm-size=1g
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Validate static assets and data
-        run: |
-          for file in dist/*.js scripts/*.cjs; do node --check "$file"; done
-          node scripts/validate.cjs
-          node scripts/unit.cjs
-      - name: Install matching Playwright library (browsers preinstalled)
-        run: npm install --ignore-scripts --no-save --no-package-lock playwright@1.56.1
-      - name: Test mobile, tablet and desktop in Chromium and WebKit
-        env:
-          TOEIC_SCREENSHOTS: /tmp/toeic-ui-check
-        run: node scripts/responsive.cjs
-      - uses: actions/upload-artifact@v4
+      - name: Install pinned Playwright library (browsers preinstalled)
+        run: npm install --ignore-scripts --no-package-lock
+      - name: Run unified QA gate (no publish)
+        run: npm run qa:release
+      - uses: actions/upload-artifact@v6.0.0
         if: always()
         with:
-          name: responsive-screenshots
-          path: /tmp/toeic-ui-check
+          name: toeic-qa-results
+          path: qa-results
           if-no-files-found: ignore
           retention-days: 7
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-24.04
     permissions:
@@ -59,9 +57,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: dist
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5.0.0
         id: deployment
