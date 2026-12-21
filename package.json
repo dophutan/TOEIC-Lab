@@ -1,0 +1,13 @@
+{
+  "name": "toeic-lab",
+  "version": "5.0.0-rc.4",
+  "private": true,
+  "description": "Static TOEIC Lab QA; no publish scripts",
+  "scripts": {
+    "qa:release": "node scripts/qa-release.cjs",
+    "qa:logic": "node scripts/validate.cjs && node scripts/unit.cjs && node scripts/study-unit.cjs && node scripts/integration.cjs && node scripts/content-audit.cjs",
+    "qa:install": "playwright install chromium webkit"
+  },
+  "devDependencies": { "playwright": "1.56.1" },
+  "engines": { "node": ">=22" }
+}
