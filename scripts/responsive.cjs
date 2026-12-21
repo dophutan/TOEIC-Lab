@@ -141,11 +141,23 @@ async function checkViewport(browser,engine,width,height,base){
 }
 async function checkEngine(engine,launcher,sizes,base){
  if(process.env.TOEIC_ENGINE&&engine!==process.env.TOEIC_ENGINE)return;
- const browser=await launcher.launch({headless:true,...(engine==='chromium'?{args:['--no-sandbox'],...(process.env.TOEIC_CHROMIUM_PATH?{executablePath:process.env.TOEIC_CHROMIUM_PATH}:{})}:{})});
+ const failures=[];
+ // Isolate WebKit profiles: a browser process crash in one profile must not
+ // contaminate the next; every failure still fails the whole matrix.
+ let shared;
+ const launch=()=>launcher.launch({headless:true,...(engine==='chromium'?{args:['--no-sandbox'],...(process.env.TOEIC_CHROMIUM_PATH?{executablePath:process.env.TOEIC_CHROMIUM_PATH}:{})}:{})});
  try{
-  const failures=[];for(const [width,height] of sizes){try{await checkViewport(browser,engine,width,height,base)}catch(e){failures.push(width+'x'+height+': '+e.message);console.error('FAIL',engine,width,height,e.message)}}if(failures.length)throw Error(failures.join('\n'))
- }finally{await browser.close()}
+  if(engine!=='webkit')shared=await launch();
+  for(const [width,height] of sizes){
+   let browser=shared;
+   try{if(!browser)browser=await launch();await checkViewport(browser,engine,width,height,base)}
+   catch(e){failures.push(width+'x'+height+': '+e.message);console.error('FAIL',engine,width,height,e.message)}
+   finally{if(engine==='webkit')await browser?.close().catch(()=>{})}
+  }
+  if(failures.length)throw Error(failures.join('\n'));
+ }finally{await shared?.close()}
 }
+
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port+'/';
