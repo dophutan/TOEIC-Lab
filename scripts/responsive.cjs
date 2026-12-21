@@ -25,6 +25,7 @@ const legacy={goal:800,daily:10,completed:['past'],attempts:[{date:'2026-12-20',
     assert.equal(info.buttons.length,0,JSON.stringify({engine,width,route,buttons:info.buttons}));
     if(mobile&&!focus)assert(info.links.every(x=>x.w>=44&&x.h>=44));
    }
+async function reloadObserved(page,label){console.log('CHECK reload begin',label,'url='+page.url());try{await page.reload();console.log('CHECK reload ok',label)}catch(e){console.error('CHECK reload failed',label,'url='+page.url(),e.message);throw e}}
 async function checkRoutes(page,go,layout,engine,width){
     for(const [r,h] of routes){await go(r,h);await layout(r);if(out&&[390,820].includes(width)&&['dashboard','vocab','word','lesson/present'].includes(r))await page.screenshot({path:path.join(out,engine+'-'+width+'-'+r.replace('/','-')+'.png')})}
     if(width===320||width===820){for(const l of LESSONS){await go('lesson/'+l.id,l.title);await layout('lesson/'+l.id)}}
@@ -54,7 +55,7 @@ async function checkVocabulary(page,go,state,engine,mobile,context,height){
     if(mobile){await page.locator('.flashcard').tap()}else await page.locator('.flashcard').click();
     await page.waitForSelector('.flash-meaning');
     await page.locator('[data-action="flashNext"]').click();await page.waitForFunction(w=>document.querySelector('.flash-word')?.textContent!==w,firstWord);
-    const nextWord=await page.locator('.flash-word').textContent();await page.reload();assert.equal(await page.locator('.flash-word').textContent(),nextWord);
+    const nextWord=await page.locator('.flash-word').textContent();await reloadObserved(page,'vocabulary card');assert.equal(await page.locator('.flash-word').textContent(),nextWord);
     await page.locator('[data-action="flashPrev"]').click();await page.waitForFunction(w=>document.querySelector('.flash-word')?.textContent===w,firstWord);
     if(engine==='chromium'&&mobile){
      await page.locator('.flashcard').scrollIntoViewIfNeeded();const b=await page.locator('.flashcard').boundingBox(),cdp=await context.newCDPSession(page),y=Math.max(120,Math.min(height-100,b.y+b.height/2));
@@ -73,7 +74,7 @@ async function checkVocabulary(page,go,state,engine,mobile,context,height){
 async function checkSession(page,state,layout,engine,width){
     await page.locator('[data-action="sessionStart"]').click();await page.waitForURL('**/#session');await page.waitForSelector('.focus-card .flashcard');
     await layout('session',true);assert.equal(await page.locator('.topbar').isVisible(),false);
-    const current=await page.locator('.flash-word').textContent();await page.reload();assert.equal(await page.locator('.flash-word').textContent(),current);
+    const current=await page.locator('.flash-word').textContent();await reloadObserved(page,'learning session');assert.equal(await page.locator('.flash-word').textContent(),current);
     await page.locator('.flashcard').click();await layout('session-revealed',true);
     if(out&&[390,820].includes(width))await page.screenshot({path:path.join(out,engine+'-'+width+'-session.png')});
     const plan=(await state()).session,remaining=plan.items.length-plan.done.length;await page.locator('[data-action="grade:again"]').click();await page.locator('.flashcard[aria-expanded="false"]').waitFor();assert.equal((await state()).session.done.length,plan.done.length);
@@ -86,7 +87,7 @@ async function checkRecall(page,go,state,layout){
   const initial=await state(),id=initial.recall.items[0];
   await page.locator('#recall-answer').fill('  '+id.toUpperCase()+'  ');await page.locator('#recall-form button[type="submit"]').click();
   await page.waitForSelector('.recall-feedback.correct');assert((await state()).recall.results[0].result==='correct');
-  await page.reload();await page.waitForSelector('.recall-feedback.correct');await page.locator('#recall-form button[type="submit"]').click();
+  await reloadObserved(page,'recall graded');await page.waitForSelector('.recall-feedback.correct');await page.locator('#recall-form button[type="submit"]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')).recall.index===1);
   await page.locator('#recall-answer').fill('zzzz-wrong');await page.locator('#recall-form button[type="submit"]').click();
   await page.waitForSelector('.recall-feedback.wrong');await layout('recall-wrong',true);
@@ -105,7 +106,7 @@ async function checkRecall(page,go,state,layout){
 async function checkSettings(page,go,state,layout){
     await go('settings','Cài đặt');
     await page.locator('#learn-daily').fill('2');await page.locator('header [data-action="theme"]').click();await page.waitForFunction(()=>document.body.classList.contains('dark'));assert.equal(await page.locator('#learn-daily').inputValue(),'2');assert(await page.locator('body').evaluate(x=>x.classList.contains('dark')));
-    await page.locator('#vocab-daily').fill('6');await page.locator('[data-action="saveSettings"]').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')).learnDaily===2);assert.equal((await state()).learnDaily,2);assert.equal((await state()).vocabDaily,6);await page.reload();assert(await page.locator('body').evaluate(x=>x.classList.contains('dark')));assert(await page.locator('header [data-action="theme"] [data-isax="sun"]').count()===1);await layout('settings-dark');
+    await page.locator('#vocab-daily').fill('6');await page.locator('[data-action="saveSettings"]').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')).learnDaily===2);assert.equal((await state()).learnDaily,2);assert.equal((await state()).vocabDaily,6);await reloadObserved(page,'settings dark mode');assert(await page.locator('body').evaluate(x=>x.classList.contains('dark')));assert(await page.locator('header [data-action="theme"] [data-isax="sun"]').count()===1);await layout('settings-dark');
     const before=await state();const file=(obj,name)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
     await page.locator('#import-file').setInputFiles(file({...legacy,goal:9999},'invalid.json'));await page.waitForSelector('#toast.visible');assert.deepEqual(await state(),before);assert.equal(await page.locator('[data-action="importMerge"]').count(),0);
     await page.locator('#import-file').setInputFiles(file({...legacy,known:['invoice','invoice','repair/fix','unknown']},'valid.json'));await page.waitForSelector('[data-action="importMerge"]');await page.locator('[data-action="importMerge"]').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')).known.includes('repair'));assert((await state()).known.includes('repair'));assert(!(await state()).known.includes('unknown'));assert(await page.evaluate(()=>!!localStorage.getItem('toeic-lab-v1-backup')));
@@ -128,13 +129,13 @@ async function checkViewport(browser,engine,width,height,base){
    const go=async(r,h)=>{await page.goto(base+'#'+r);if(h)await page.waitForFunction(expected=>document.querySelector('#view h1')?.textContent===expected,h);else await page.waitForFunction(()=>document.querySelector('#view h1'))};
  const layout=(route,focus=false)=>checkLayout(page,engine,width,height,mobile,route,focus);
  try{
-  await checkRoutes(page,go,layout,engine,width);
-  await checkLessons(page,go,state);
-  await checkVocabulary(page,go,state,engine,mobile,context,height);
-  await checkSession(page,state,layout,engine,width);
-  await checkRecall(page,go,state,layout);
-  await checkSettings(page,go,state,layout);
-  await checkNavigation(page,go,base,mobile);
+  console.log('CHECK profile',engine,width,height,'routes');await checkRoutes(page,go,layout,engine,width);
+  console.log('CHECK phase',engine,width,height,'Lessons');await checkLessons(page,go,state);
+  console.log('CHECK phase',engine,width,height,'Vocabulary');await checkVocabulary(page,go,state,engine,mobile,context,height);
+  console.log('CHECK phase',engine,width,height,'Session');await checkSession(page,state,layout,engine,width);
+  console.log('CHECK phase',engine,width,height,'Recall');await checkRecall(page,go,state,layout);
+  console.log('CHECK phase',engine,width,height,'Settings');await checkSettings(page,go,state,layout);
+  console.log('CHECK phase',engine,width,height,'Navigation');await checkNavigation(page,go,base,mobile);
     assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
     console.log('PASS',engine,width+'×'+height,'10 templates,',width===320||width===820?'25 lesson routes,':'representative lessons,','target sizes, session/resume, filters, touch/keyboard, migration, invalid import, quota failure, Part 5 hidden');
    }catch(e){if(out){try{await page.screenshot({path:path.join(out,engine+'-'+width+'x'+height+'-FAIL.png'),fullPage:true});fs.writeFileSync(path.join(out,engine+'-'+width+'x'+height+'-FAIL.json'),JSON.stringify({url:page.url(),viewport:page.viewportSize(),error:e.message,pageErrors:errors,httpErrors:failed},null,2))}catch(artifactError){console.warn('Artifact capture failed:',artifactError.message)}}throw e}finally{await context.close()}
