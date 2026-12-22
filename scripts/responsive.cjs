@@ -134,9 +134,10 @@ async function checkNavigation(page,go,base,mobile){
     // Keyboard navigation: input -> results, and focus retained after changing flashcard.
     if(!mobile){await go('vocab','Từ vựng');await page.locator('#global-search').fill('invoice');await page.keyboard.press('ArrowDown');assert(await page.evaluate(()=>document.activeElement.classList.contains('search-option')));await page.keyboard.press('Escape');const n=page.locator('[data-action="flashNext"]');await n.focus();await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.dataset.action),'flashNext')}
 }
-async function checkViewport(browser,engine,width,height,base){
+async function checkViewport(browser,engine,width,height,base,diagnostic={}){
    const mobile=width<1024,touch=width!==1440,context=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,deviceScaleFactor:1});
    const page=await context.newPage(),errors=[],failed=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)failed.push(r.url()+': '+r.status())});
+   if(diagnostic.noVisualViewport)await page.addInitScript(()=>Object.defineProperty(window,'visualViewport',{value:undefined,configurable:true}));
    await page.addInitScript(legacy=>{if(!localStorage.getItem('toeic-lab-v1')){const d=new Date(),k=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');legacy.days[k]={questions:3,correct:2};localStorage.setItem('toeic-lab-v1',JSON.stringify(legacy))}},legacy);
    const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')));
    const go=async(r,h)=>{await page.goto(base+'#'+r);if(h)await page.waitForFunction(expected=>document.querySelector('#view h1')?.textContent===expected,h);else await page.waitForFunction(()=>document.querySelector('#view h1'))};
@@ -217,7 +218,11 @@ async function checkEngine(engine,launcher,sizes,base){
   for(const [width,height] of sizes){
    let browser=shared;
    try{if(!browser)browser=await launch();await checkViewport(browser,engine,width,height,base)}
-   catch(e){failures.push(width+'x'+height+': '+e.message);console.error('FAIL',engine,width,height,e.message)}
+   catch(e){failures.push(width+'x'+height+': '+e.message);console.error('FAIL',engine,width,height,e.message);
+    // Paired diagnostic in fresh processes after the original failure. This
+    // cannot clear the failure or count as a profile pass for the release gate.
+    if(engine==='webkit'&&width===390){await browser?.close().catch(()=>{});browser=null;for(const [name,diagnostic] of [['control',{}],['without-visual-viewport',{noVisualViewport:true}]]){let probe;try{probe=await launch();await checkViewport(probe,engine,width,height,base,diagnostic);console.log('DIAG full-flow',name,'PASS')}catch(err){console.error('DIAG full-flow',name,'FAIL',err.message)}finally{await probe?.close().catch(()=>{})}}}
+   }
    finally{if(engine==='webkit')await browser?.close().catch(()=>{})}
   }
   if(failures.length)throw Error(failures.join('\n'));
