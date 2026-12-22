@@ -140,6 +140,41 @@ async function checkViewport(browser,engine,width,height,base){
     console.log('PASS',engine,width+'×'+height,'10 templates,',width===320||width===820?'25 lesson routes,':'representative lessons,','target sizes, session/resume, filters, touch/keyboard, migration, invalid import, quota failure, Part 5 hidden');
    }catch(e){if(out){try{await page.screenshot({path:path.join(out,engine+'-'+width+'x'+height+'-FAIL.png'),fullPage:true});fs.writeFileSync(path.join(out,engine+'-'+width+'x'+height+'-FAIL.json'),JSON.stringify({url:page.url(),viewport:page.viewportSize(),error:e.message,pageErrors:errors,httpErrors:failed},null,2))}catch(artifactError){console.warn('Artifact capture failed:',artifactError.message)}}throw e}finally{await context.close()}
 }
+// Focused diagnostic cases, separate browser/context for each case. A failure
+// remains a failure of the release gate; the full matrix still runs afterwards.
+async function diagnoseSettings(launcher,base){
+ const cases=[
+  {name:'light-control'},
+  {name:'dark-only',dark:true},
+  {name:'save-light',save:true},
+  {name:'dark-save',dark:true,save:true},
+  {name:'dark-save-blur',dark:true,save:true,blur:true}
+ ];
+ const failures=[];
+ for(const c of cases){
+  let browser,context;
+  try{
+   browser=await launcher.launch({headless:true});
+   context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+   const page=await context.newPage();
+   page.on('crash',()=>console.error('DIAG page-crash',c.name));
+   page.on('pageerror',e=>console.error('DIAG pageerror',c.name,e.message));
+   await page.goto(base+'#settings');
+   await page.waitForSelector('#learn-daily');
+   if(c.dark){await page.locator('header [data-action="theme"]').click();await page.waitForFunction(()=>document.body.classList.contains('dark'))}
+   if(c.save){await page.locator('#learn-daily').fill('2');await page.locator('#vocab-daily').fill('6');await page.locator('[data-action="saveSettings"]').click();await page.waitForFunction(()=>{let s=JSON.parse(localStorage.getItem('toeic-lab-v1'));return s?.learnDaily===2&&s?.vocabDaily===6})}
+   if(c.blur)await page.evaluate(()=>document.activeElement?.blur());
+   console.log('DIAG reload begin',c.name);
+   await page.reload();
+   await page.waitForSelector('#learn-daily');
+   assert.equal(await page.locator('body').evaluate(x=>x.classList.contains('dark')),!!c.dark);
+   if(c.save){assert.equal(await page.locator('#learn-daily').inputValue(),'2');assert.equal(await page.locator('#vocab-daily').inputValue(),'6')}
+   console.log('DIAG PASS',c.name);
+  }catch(e){failures.push(c.name+': '+e.message);console.error('DIAG FAIL',c.name,e.message)}
+  finally{await context?.close().catch(()=>{});await browser?.close().catch(()=>{})}
+ }
+ return failures;
+}
 async function checkEngine(engine,launcher,sizes,base){
  if(process.env.TOEIC_ENGINE&&engine!==process.env.TOEIC_ENGINE)return;
  const failures=[];
@@ -164,6 +199,6 @@ async function checkEngine(engine,launcher,sizes,base){
  const base='http://127.0.0.1:'+server.address().port+'/';
  if(out)fs.mkdirSync(out,{recursive:true});
  try{
-  const failures=[];for(const [engine,launcher,sizes] of engines){if(process.env.TOEIC_ENGINE&&process.env.TOEIC_ENGINE!==engine)continue;try{await checkEngine(engine,launcher,sizes,base)}catch(e){failures.push(engine+': '+e.message);console.error('FAIL',engine,e.message)}}if(failures.length)throw Error(failures.join('\n'));if(process.env.TOEIC_ENGINE&&!engines.some(x=>x[0]===process.env.TOEIC_ENGINE))throw Error('Invalid TOEIC_ENGINE')
+  const failures=[];if(process.env.TOEIC_ENGINE==='webkit'){const diagnostics=await diagnoseSettings(webkit,base);if(diagnostics.length)failures.push('settings diagnostics: '+diagnostics.join('; '))}for(const [engine,launcher,sizes] of engines){if(process.env.TOEIC_ENGINE&&process.env.TOEIC_ENGINE!==engine)continue;try{await checkEngine(engine,launcher,sizes,base)}catch(e){failures.push(engine+': '+e.message);console.error('FAIL',engine,e.message)}}if(failures.length)throw Error(failures.join('\n'));if(process.env.TOEIC_ENGINE&&!engines.some(x=>x[0]===process.env.TOEIC_ENGINE))throw Error('Invalid TOEIC_ENGINE')
  }finally{server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
