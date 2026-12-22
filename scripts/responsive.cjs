@@ -46,7 +46,9 @@ async function checkLessons(page,go,state){
     await page.locator('[data-action="go:grammar"]').click();await page.waitForURL('**/#grammar');
     assert.equal(await page.locator('[data-action="filterLevel:Nâng cao"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-action="filterProgress:todo"]').getAttribute('aria-pressed'),'true');
     await go('lesson/future','Thì tương lai');const old=(await state()).completed;
+    assert.equal(await page.locator('.grammar-guide-section').count(),5);assert.equal(await page.locator('.grammar-guide-section[open]').count(),0);await page.locator('.grammar-guide-section summary').first().click();assert.equal(await page.locator('.grammar-guide-section[open]').count(),1);assert(await page.getByText('I think sales will increase next quarter.').isVisible());assert.deepEqual((await state()).completed,old);
     await page.getByRole('button',{name:'Bài tiếp theo',exact:true}).click();await page.waitForURL('**/#lesson/question');assert.deepEqual((await state()).completed,old);
+    await go('lesson/passive','Câu bị động');assert.equal(await page.locator('.grammar-guide-section').count(),5);await page.locator('.grammar-guide-section summary').first().click();assert(await page.getByText('The report was prepared by the team.').isVisible());assert.deepEqual((await state()).completed,old);
     await go('word','Từ loại');await page.locator('.map-card summary').first().click();assert.equal(await page.locator('.map-card').first().getAttribute('open'),'');
 }
 async function checkVocabulary(page,go,state,engine,mobile,context,height){
