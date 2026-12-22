@@ -134,6 +134,23 @@ async function checkViewport(browser,engine,width,height,base){
   console.log('CHECK phase',engine,width,height,'Vocabulary');await checkVocabulary(page,go,state,engine,mobile,context,height);
   console.log('CHECK phase',engine,width,height,'Session');await checkSession(page,state,layout,engine,width);
   console.log('CHECK phase',engine,width,height,'Recall');await checkRecall(page,go,state,layout);
+  if(engine==='webkit'){
+   // Compare the accumulated saved state in a fresh context before the original
+   // page continues. A diagnostic failure is logged; the original test still runs.
+   let clone;try{
+    const storageState=await context.storageState();
+    clone=await browser.newContext({storageState,viewport:{width,height},isMobile:touch,hasTouch:touch,deviceScaleFactor:1});
+    const p=await clone.newPage();p.on('crash',()=>console.error('DIAG accumulated-state page-crash',width,height));
+    await p.goto(base+'#settings');await p.waitForSelector('#learn-daily');
+    await p.locator('#learn-daily').fill('2');await p.locator('header [data-action="theme"]').click();
+    await p.waitForFunction(()=>document.body.classList.contains('dark'));
+    await p.locator('#vocab-daily').fill('6');await p.locator('[data-action="saveSettings"]').click();
+    await p.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('toeic-lab-v1'));return s?.learnDaily===2&&s?.vocabDaily===6});
+    console.log('DIAG accumulated-state reload begin',width,height);await p.reload();
+    await p.waitForSelector('#learn-daily');assert(await p.locator('body').evaluate(x=>x.classList.contains('dark')));
+    console.log('DIAG accumulated-state PASS',width,height);
+   }catch(e){console.error('DIAG accumulated-state FAIL',width,height,e.message)}finally{await clone?.close().catch(()=>{})}
+  }
   console.log('CHECK phase',engine,width,height,'Settings');await checkSettings(page,go,state,layout);
   console.log('CHECK phase',engine,width,height,'Navigation');await checkNavigation(page,go,base,mobile);
     assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
