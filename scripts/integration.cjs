@@ -34,7 +34,7 @@ test('stage 1: corrupt raw recovery is blocked and preserves backup',async()=>{
 test('stage 2: daily session, reveal, grade, undo, reload; no duplicate credit',async()=>{
  const a=boot('#vocab');await tick();await a.action('sessionStart');await a.route('#session');assert(a.html().includes('Phiên học'));
  let id=state().session.word;await a.action('grade:good');assert.equal(state().session.done.length,0);
- await a.action('flip');assert(a.html().includes('grade:good'));await a.action('grade:good');assert(state().known.includes(id));assert(state().session.done.includes(id));await a.action('undoGrade');assert(!state().known.includes(id));assert(!state().session.done.includes(id));
+ await a.action('flip');assert(a.html().includes('grade:good'));assert(a.html().includes('grade:again'));assert(!a.html().includes('grade:easy'));await a.action('grade:good');assert(state().known.includes(id));assert(state().session.done.includes(id));await a.action('undoGrade');assert(!state().known.includes(id));assert(!state().session.done.includes(id));
  await a.action('flip');await a.action('grade:good');let s=state();assert.equal(s.days[C.date()].words,1);
  const b=boot('#session');await tick();assert(b.html().includes(s.session.word));
 });

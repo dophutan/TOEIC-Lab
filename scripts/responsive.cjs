@@ -79,6 +79,7 @@ async function checkSession(page,state,layout,engine,width){
     await layout('session',true);assert.equal(await page.locator('.topbar').isVisible(),false);
     const current=await page.locator('.flash-word').textContent();await reloadObserved(page,'learning session');assert.equal(await page.locator('.flash-word').textContent(),current);
     await page.locator('.flashcard').click();await layout('session-revealed',true);
+    assert.equal(await page.locator('.grade-grid button').count(),2);assert.equal(await page.locator('[data-action="grade:easy"]').count(),0);assert.equal(await page.locator('[data-action="grade:again"]').count(),1);assert.equal(await page.locator('[data-action="grade:good"]').count(),1);
     if(out&&[390,820].includes(width))await page.screenshot({path:path.join(out,engine+'-'+width+'-session.png')});
     const plan=(await state()).session,remaining=plan.items.length-plan.done.length;await page.locator('[data-action="grade:again"]').click();await page.locator('.flashcard[aria-expanded="false"]').waitFor();assert.equal((await state()).session.done.length,plan.done.length);
     for(let i=0;i<remaining;i++){await page.locator('.flashcard').click();await page.locator('[data-action="grade:good"]').click();await page.waitForFunction(()=>!document.querySelector('[data-action="grade:good"]'))}
