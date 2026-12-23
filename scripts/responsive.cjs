@@ -89,8 +89,8 @@ async function checkRecall(page,go,state,layout,stopAfter){
   await go('recall','Vocabulary Recall');await page.locator('[data-action="recallStart"]').click();
   await page.waitForSelector('#recall-answer');await layout('recall',true);if(stopAfter==='start')return;
   const initial=await state(),id=initial.recall.items[0];
-  await page.locator('#recall-answer').fill('  '+id.toUpperCase()+'  ');await page.locator('#recall-form button[type="submit"]').click();
-  await page.waitForSelector('.recall-feedback.correct');assert((await state()).recall.results[0].result==='correct');
+  await page.locator('#recall-answer').fill('  '+id.toUpperCase()+'  ');if(stopAfter==='filled')return;await page.locator('#recall-form button[type="submit"]').click();
+  await page.waitForSelector('.recall-feedback.correct');assert((await state()).recall.results[0].result==='correct');if(stopAfter==='graded')return;
   await reloadObserved(page,'recall graded');await page.waitForSelector('.recall-feedback.correct');if(stopAfter==='graded-reload')return;await page.locator('#recall-form button[type="submit"]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')).recall.index===1);
   await page.locator('#recall-answer').fill('zzzz-wrong');await page.locator('#recall-form button[type="submit"]').click();
@@ -137,6 +137,7 @@ async function checkNavigation(page,go,base,mobile){
 async function checkViewport(browser,engine,width,height,base,diagnostic={}){
    const mobile=width<1024,touch=width!==1440,context=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,deviceScaleFactor:1});
    const page=await context.newPage(),errors=[],failed=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)failed.push(r.url()+': '+r.status())});
+   if(diagnostic.noRecallPatch)await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{window.patchRecallView=()=>false},{once:true}));
    if(diagnostic.noVisualViewport)await page.addInitScript(()=>Object.defineProperty(window,'visualViewport',{value:undefined,configurable:true}));
    await page.addInitScript(legacy=>{if(!localStorage.getItem('toeic-lab-v1')){const d=new Date(),k=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');legacy.days[k]={questions:3,correct:2};localStorage.setItem('toeic-lab-v1',JSON.stringify(legacy))}},legacy);
    const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')));
@@ -221,7 +222,7 @@ async function checkEngine(engine,launcher,sizes,base){
    catch(e){failures.push(width+'x'+height+': '+e.message);console.error('FAIL',engine,width,height,e.message);
     // Paired diagnostic in fresh processes after the original failure. This
     // cannot clear the failure or count as a profile pass for the release gate.
-    if(engine==='webkit'&&width===390){await browser?.close().catch(()=>{});browser=null;for(const [name,diagnostic] of [['control',{probe:true}],['recall-start',{probe:true,recallStop:'start'}],['recall-graded-reload',{probe:true,recallStop:'graded-reload'}],['recall-complete',{probe:true,recallStop:'complete'}],['without-recall',{probe:true,skipRecall:true}]]){let probe;try{probe=await launch();await checkViewport(probe,engine,width,height,base,diagnostic);console.log('DIAG phase-isolation',name,'PASS')}catch(err){console.error('DIAG phase-isolation',name,'FAIL',err.message)}finally{await probe?.close().catch(()=>{})}}}
+    if(engine==='webkit'&&width===390){await browser?.close().catch(()=>{});browser=null;for(const [name,diagnostic] of [['control-graded-reload',{probe:true,recallStop:'graded-reload'}],['filled',{probe:true,recallStop:'filled'}],['graded',{probe:true,recallStop:'graded'}],['no-patch-graded-reload',{probe:true,recallStop:'graded-reload',noRecallPatch:true}]]){let probe;try{probe=await launch();await checkViewport(probe,engine,width,height,base,diagnostic);console.log('DIAG phase-isolation',name,'PASS')}catch(err){console.error('DIAG phase-isolation',name,'FAIL',err.message)}finally{await probe?.close().catch(()=>{})}}}
    }
    finally{if(engine==='webkit')await browser?.close().catch(()=>{})}
   }
