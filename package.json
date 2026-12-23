@@ -8,6 +8,6 @@
     "qa:logic": "node scripts/validate.cjs && node scripts/unit.cjs && node scripts/study-unit.cjs && node scripts/integration.cjs && node scripts/content-audit.cjs",
     "qa:install": "playwright install chromium webkit"
   },
-  "devDependencies": { "playwright": "1.56.1" },
+  "devDependencies": { "playwright": "1.57.0" },
   "engines": { "node": ">=22" }
 }
