@@ -145,9 +145,9 @@ async function checkViewport(browser,engine,width,height,base,diagnostic={}){
  try{
   console.log('CHECK profile',engine,width,height,'routes');await checkRoutes(page,go,layout,engine,width);
   console.log('CHECK phase',engine,width,height,'Lessons');await checkLessons(page,go,state);
-  console.log('CHECK phase',engine,width,height,'Vocabulary');await checkVocabulary(page,go,state,engine,mobile,context,height);
-  console.log('CHECK phase',engine,width,height,'Session');await checkSession(page,state,layout,engine,width);
-  console.log('CHECK phase',engine,width,height,'Recall');await checkRecall(page,go,state,layout);
+  if(!diagnostic.skipStudy){console.log('CHECK phase',engine,width,height,'Vocabulary');await checkVocabulary(page,go,state,engine,mobile,context,height)}
+  if(!diagnostic.skipStudy&&!diagnostic.skipSession){console.log('CHECK phase',engine,width,height,'Session');await checkSession(page,state,layout,engine,width)}
+  if(!diagnostic.skipStudy&&!diagnostic.skipSession&&!diagnostic.skipRecall){console.log('CHECK phase',engine,width,height,'Recall');await checkRecall(page,go,state,layout)}
   if(engine==='webkit'){
    // Compare the accumulated saved state in a fresh context before the original
    // page continues. A diagnostic failure is logged; the original test still runs.
@@ -168,7 +168,7 @@ async function checkViewport(browser,engine,width,height,base,diagnostic={}){
   console.log('CHECK phase',engine,width,height,'Settings');await checkSettings(page,go,state,layout);
   console.log('CHECK phase',engine,width,height,'Navigation');await checkNavigation(page,go,base,mobile);
     assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
-    console.log('PASS',engine,width+'×'+height,'10 templates,',width===320||width===820?'25 lesson routes,':'representative lessons,','target sizes, session/resume, filters, touch/keyboard, migration, invalid import, quota failure, Part 5 hidden');
+    if(!diagnostic.probe)console.log('PASS',engine,width+'×'+height,'10 templates,',width===320||width===820?'25 lesson routes,':'representative lessons,','target sizes, session/resume, filters, touch/keyboard, migration, invalid import, quota failure, Part 5 hidden');
    }catch(e){if(out){try{await page.screenshot({path:path.join(out,engine+'-'+width+'x'+height+'-FAIL.png'),fullPage:true});fs.writeFileSync(path.join(out,engine+'-'+width+'x'+height+'-FAIL.json'),JSON.stringify({url:page.url(),viewport:page.viewportSize(),error:e.message,pageErrors:errors,httpErrors:failed},null,2))}catch(artifactError){console.warn('Artifact capture failed:',artifactError.message)}}throw e}finally{await context.close()}
 }
 // Focused diagnostic cases, separate browser/context for each case. A failure
@@ -221,7 +221,7 @@ async function checkEngine(engine,launcher,sizes,base){
    catch(e){failures.push(width+'x'+height+': '+e.message);console.error('FAIL',engine,width,height,e.message);
     // Paired diagnostic in fresh processes after the original failure. This
     // cannot clear the failure or count as a profile pass for the release gate.
-    if(engine==='webkit'&&width===390){await browser?.close().catch(()=>{});browser=null;for(const [name,diagnostic] of [['control',{}],['without-visual-viewport',{noVisualViewport:true}]]){let probe;try{probe=await launch();await checkViewport(probe,engine,width,height,base,diagnostic);console.log('DIAG full-flow',name,'PASS')}catch(err){console.error('DIAG full-flow',name,'FAIL',err.message)}finally{await probe?.close().catch(()=>{})}}}
+    if(engine==='webkit'&&width===390){await browser?.close().catch(()=>{});browser=null;for(const [name,diagnostic] of [['control',{probe:true}],['without-recall',{probe:true,skipRecall:true}],['without-session-recall',{probe:true,skipSession:true}],['without-study',{probe:true,skipStudy:true}]]){let probe;try{probe=await launch();await checkViewport(probe,engine,width,height,base,diagnostic);console.log('DIAG phase-isolation',name,'PASS')}catch(err){console.error('DIAG phase-isolation',name,'FAIL',err.message)}finally{await probe?.close().catch(()=>{})}}}
    }
    finally{if(engine==='webkit')await browser?.close().catch(()=>{})}
   }
