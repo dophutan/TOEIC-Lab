@@ -1,3 +1,5 @@
+// Capture browser process diagnostics without altering browser behavior or test outcomes.
+if(process.env.TOEIC_ENGINE==='webkit')process.env.DEBUG=[process.env.DEBUG,'pw:browser'].filter(Boolean).join(',');
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const dist=path.resolve(__dirname,'../dist'),out=process.env.TOEIC_SCREENSHOTS;
