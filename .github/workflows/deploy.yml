@@ -24,7 +24,7 @@ jobs:
     # The matching official image contains both browser engines and OS dependencies.
     # Avoid upgrading hundreds of system packages on every deploy.
     container:
-      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      image: mcr.microsoft.com/playwright:v1.57.0-noble
       options: --shm-size=1g
     timeout-minutes: 60
     steps:
