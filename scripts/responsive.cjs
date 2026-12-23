@@ -85,13 +85,13 @@ async function checkSession(page,state,layout,engine,width){
     for(let i=0;i<remaining;i++){await page.locator('.flashcard').click();await page.locator('[data-action="grade:good"]').click();await page.waitForFunction(()=>!document.querySelector('[data-action="grade:good"]'))}
     await page.waitForSelector('text=Hoàn thành phiên học!');assert.equal((await state()).session.done.length,plan.items.length);
 }
-async function checkRecall(page,go,state,layout){
+async function checkRecall(page,go,state,layout,stopAfter){
   await go('recall','Vocabulary Recall');await page.locator('[data-action="recallStart"]').click();
-  await page.waitForSelector('#recall-answer');await layout('recall',true);
+  await page.waitForSelector('#recall-answer');await layout('recall',true);if(stopAfter==='start')return;
   const initial=await state(),id=initial.recall.items[0];
   await page.locator('#recall-answer').fill('  '+id.toUpperCase()+'  ');await page.locator('#recall-form button[type="submit"]').click();
   await page.waitForSelector('.recall-feedback.correct');assert((await state()).recall.results[0].result==='correct');
-  await reloadObserved(page,'recall graded');await page.waitForSelector('.recall-feedback.correct');await page.locator('#recall-form button[type="submit"]').click();
+  await reloadObserved(page,'recall graded');await page.waitForSelector('.recall-feedback.correct');if(stopAfter==='graded-reload')return;await page.locator('#recall-form button[type="submit"]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')).recall.index===1);
   await page.locator('#recall-answer').fill('zzzz-wrong');await page.locator('#recall-form button[type="submit"]').click();
   await page.waitForSelector('.recall-feedback.wrong');await layout('recall-wrong',true);
@@ -104,7 +104,7 @@ async function checkRecall(page,go,state,layout){
   await page.locator('#recall-form button[type="submit"]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('toeic-lab-v1')).recall.index===3);
   while((await state()).recall.index<(await state()).recall.items.length){let r=(await state()).recall;await page.locator('#recall-answer').fill(r.items[r.index]);await page.locator('#recall-form button[type="submit"]').click();await page.waitForSelector('.recall-feedback.correct');await page.locator('#recall-form button[type="submit"]').click();await page.waitForFunction(i=>JSON.parse(localStorage.getItem('toeic-lab-v1')).recall.index===i,r.index+1)}
-  await page.waitForSelector('text=Hoàn thành ôn tập!');assert.equal((await state()).days[initial.session.date].words,initial.days[initial.session.date].words);
+  await page.waitForSelector('text=Hoàn thành ôn tập!');assert.equal((await state()).days[initial.session.date].words,initial.days[initial.session.date].words);if(stopAfter==='complete')return;
   await page.locator('[data-action="recallRetry"]').click();await page.waitForSelector('#recall-answer');assert.equal((await state()).recall.items.length,1);
 }
 async function checkSettings(page,go,state,layout){
@@ -147,7 +147,7 @@ async function checkViewport(browser,engine,width,height,base,diagnostic={}){
   console.log('CHECK phase',engine,width,height,'Lessons');await checkLessons(page,go,state);
   if(!diagnostic.skipStudy){console.log('CHECK phase',engine,width,height,'Vocabulary');await checkVocabulary(page,go,state,engine,mobile,context,height)}
   if(!diagnostic.skipStudy&&!diagnostic.skipSession){console.log('CHECK phase',engine,width,height,'Session');await checkSession(page,state,layout,engine,width)}
-  if(!diagnostic.skipStudy&&!diagnostic.skipSession&&!diagnostic.skipRecall){console.log('CHECK phase',engine,width,height,'Recall');await checkRecall(page,go,state,layout)}
+  if(!diagnostic.skipStudy&&!diagnostic.skipSession&&!diagnostic.skipRecall){console.log('CHECK phase',engine,width,height,'Recall');await checkRecall(page,go,state,layout,diagnostic.recallStop)}
   if(engine==='webkit'){
    // Compare the accumulated saved state in a fresh context before the original
    // page continues. A diagnostic failure is logged; the original test still runs.
@@ -221,7 +221,7 @@ async function checkEngine(engine,launcher,sizes,base){
    catch(e){failures.push(width+'x'+height+': '+e.message);console.error('FAIL',engine,width,height,e.message);
     // Paired diagnostic in fresh processes after the original failure. This
     // cannot clear the failure or count as a profile pass for the release gate.
-    if(engine==='webkit'&&width===390){await browser?.close().catch(()=>{});browser=null;for(const [name,diagnostic] of [['control',{probe:true}],['without-recall',{probe:true,skipRecall:true}],['without-session-recall',{probe:true,skipSession:true}],['without-study',{probe:true,skipStudy:true}]]){let probe;try{probe=await launch();await checkViewport(probe,engine,width,height,base,diagnostic);console.log('DIAG phase-isolation',name,'PASS')}catch(err){console.error('DIAG phase-isolation',name,'FAIL',err.message)}finally{await probe?.close().catch(()=>{})}}}
+    if(engine==='webkit'&&width===390){await browser?.close().catch(()=>{});browser=null;for(const [name,diagnostic] of [['control',{probe:true}],['recall-start',{probe:true,recallStop:'start'}],['recall-graded-reload',{probe:true,recallStop:'graded-reload'}],['recall-complete',{probe:true,recallStop:'complete'}],['without-recall',{probe:true,skipRecall:true}]]){let probe;try{probe=await launch();await checkViewport(probe,engine,width,height,base,diagnostic);console.log('DIAG phase-isolation',name,'PASS')}catch(err){console.error('DIAG phase-isolation',name,'FAIL',err.message)}finally{await probe?.close().catch(()=>{})}}}
    }
    finally{if(engine==='webkit')await browser?.close().catch(()=>{})}
   }
