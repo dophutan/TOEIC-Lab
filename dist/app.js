@@ -129,9 +129,6 @@ function render({preserve=false,focusCard=false}={}){
  let html;
  switch(p){case 'exercises':html=exerciseCenter();break;case 'exercise':html=exerciseView(id);break;case 'exercise-results':html=exerciseResults(id);break;case 'mistake-book':html=mistakeBook();break;case 'grammar':case 'word':html=catalog(p);break;case 'lesson':html=lesson(id);break;case 'vocab':html=vocab();break;case 'session':html=sessionView();break;case 'recall':html=recallView();break;case 'analytics':html=analytics();break;case 'settings':html=settings();break;case 'practice':html=setup();break;case 'quiz':html=quizView();break;case 'result':html=resultView();break;case 'mistakes':html=review();break;case 'saved':html=review(true);break;default:html=dashboard()}
  const patched=p==='recall'&&same&&patchRecallView(view,html);
- // Release the active Recall text field before replacing its DOM. This lets
- // WebKit end its editing session when Recall completes or the learner leaves.
- if(!patched&&oldPage==='recall'&&document.activeElement?.id==='recall-answer')document.activeElement.blur();
  if(!patched)view.innerHTML=(recovery?'<section class="panel recovery-alert" role="alert"><b>Chế độ phục hồi — chưa thể ghi tiến độ.</b><p>Dữ liệu gốc được giữ nguyên.</p>'+act('go:settings','Mở Cài đặt','btn secondary')+act('rawExport','Tải dữ liệu gốc','btn secondary')+'</section>':'')+html;
  if(p==='practice'){const sel=$('#topic');sel.value=practiceTopic;updatePool()}
  if(details) [...view.querySelectorAll('details')].forEach((x,i)=>{if(details[i]!==undefined)x.open=details[i]});
